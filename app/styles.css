@@ -107,3 +107,5 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 [data-theme="dark"] .page-head{background:#1b2922;border-color:#3a4d40}[data-theme="dark"] .logo-mark{background:#376333;color:#fff}[data-theme="dark"] .wide-button{background:#2a4031;color:#d9edcf}[data-theme="dark"] .eyebrow{color:#b1dc93}
 [data-theme="dark"] .searchbox input{background:transparent;color:#edf3ed}[data-theme="dark"] input::placeholder,[data-theme="dark"] textarea::placeholder{color:#a3b2a8;opacity:1}
 [data-theme="dark"] .welcome{background:#24372a;border-color:#3a4d40}[data-theme="dark"] .welcome .eyebrow{color:#b1dc93}
+.modal-shell:has(.meal-builder){max-width:680px}
+[data-theme="dark"] .modal-shell{background:#1b2922}
