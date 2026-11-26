@@ -2,12 +2,14 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, join, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {existsSync} from 'node:fs';
 import {createMailer} from './mail.mjs';
 import {issueAccountToken,consumeAccountToken,revokeAccountToken} from './recovery.mjs';
 import { openDatabase, register, signIn, createSession, findSession, revokeSession, getBackup, putBackup, deleteAccount, changePassword } from './db.mjs';
 
 const root=resolve(fileURLToPath(new URL('../app/',import.meta.url)));
-const dbFile=resolve(process.env.AFRITRACK_DB||fileURLToPath(new URL('./data/afritrack.sqlite',import.meta.url)));
+const legacyDb=fileURLToPath(new URL('./data/afritrack.sqlite',import.meta.url));
+const dbFile=resolve(process.env.NUA_DB||process.env.AFRITRACK_DB||(existsSync(legacyDb)?legacyDb:fileURLToPath(new URL('./data/nua.sqlite',import.meta.url))));
 const files={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.json':'application/json'};
 const json=(res,status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers});res.end(JSON.stringify(data));};
 function cookie(token='',secure=false,clear=false){return `afritrack_session=${token}; Path=/api; HttpOnly; SameSite=Strict${secure?'; Secure':''}${clear?'; Max-Age=0':'; Max-Age=2592000'}`;}
@@ -18,9 +20,9 @@ async function readJson(req){
  for await(const chunk of req){size+=chunk.length;if(size>2_200_000)throw Object.assign(new Error('Request exceeds 2.2 MB'),{status:413});chunks.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw Object.assign(new Error('Expected a JSON object.'),{status:400});}
 }
-export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRACK_ORIGIN||process.env.RENDER_EXTERNAL_URL||'',now=()=>Date.now(),mailer=createMailer()}={}){
- if(publicOrigin){const parsed=new URL(publicOrigin);if(parsed.origin!==publicOrigin||!['https:','http:'].includes(parsed.protocol))throw Error('AFRITRACK_ORIGIN must be an exact HTTP(S) origin without a trailing slash.');}
- if(process.env.NODE_ENV==='production'&&!publicOrigin.startsWith('https://'))throw Error('Production requires AFRITRACK_ORIGIN with HTTPS.');
+export function makeServer({databasePath=dbFile,publicOrigin=process.env.NUA_ORIGIN||process.env.AFRITRACK_ORIGIN||process.env.RENDER_EXTERNAL_URL||'',now=()=>Date.now(),mailer=createMailer()}={}){
+ if(publicOrigin){const parsed=new URL(publicOrigin);if(parsed.origin!==publicOrigin||!['https:','http:'].includes(parsed.protocol))throw Error('NUA_ORIGIN must be an exact HTTP(S) origin without a trailing slash.');}
+ if(process.env.NODE_ENV==='production'&&!publicOrigin.startsWith('https://'))throw Error('Production requires NUA_ORIGIN with HTTPS.');
  const db=openDatabase(databasePath), secure=publicOrigin.startsWith('https://'), rates=new Map();
  function guard(req){
   const origin=req.headers.origin;
@@ -80,7 +82,7 @@ export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRA
      const input=await readJson(req);
      if(!Number.isSafeInteger(input.revision)||input.revision<0){json(res,400,{error:'Expected a nonnegative revision.'});return;}
      const s=input.state;
-     if(!s||s.version!==1||!Array.isArray(s.diary)||!Array.isArray(s.customFoods)||!s.goals||typeof s.goals!=='object'||Array.isArray(s.goals)){json(res,400,{error:'Invalid AfriTrack backup shape.'});return;}
+     if(!s||s.version!==1||!Array.isArray(s.diary)||!Array.isArray(s.customFoods)||!s.goals||typeof s.goals!=='object'||Array.isArray(s.goals)){json(res,400,{error:'Invalid NUA backup shape.'});return;}
      if(input.requestId!==undefined&&(typeof input.requestId!=='string'||!/^[A-Za-z0-9_-]{16,100}$/.test(input.requestId))){json(res,400,{error:'Invalid save request ID.'});return;}
      const saved=putBackup(db,user.id,s,input.revision,input.requestId);
      if(saved.conflict){json(res,409,{error:'Another device updated this account. Resolve the conflict before syncing.',revision:saved.revision});return;}
@@ -116,6 +118,6 @@ export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRA
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const port=Number(process.env.PORT)||4173;
- const app=makeServer();app.server.listen(port,()=>console.log(`AfriTrack v5 at http://localhost:${port} (accounts + SQLite)`));
+ const app=makeServer();app.server.listen(port,()=>console.log(`NUA v5 at http://localhost:${port} (accounts + SQLite)`));
  for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>{app.close().then(()=>process.exit(0));setTimeout(()=>process.exit(1),10000).unref();});
 }

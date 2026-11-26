@@ -15,4 +15,4 @@ const server=http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':mime[extname(target)]||'application/octet-stream','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}).end(data);
   } catch(e){res.writeHead(404,{'Content-Type':'text/plain'}).end('Not found');}
 });
-server.listen(port,()=>console.log(`AfriTrack running at http://localhost:${port}`));
+server.listen(port,()=>console.log(`NUA running at http://localhost:${port}`));

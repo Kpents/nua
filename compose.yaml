@@ -1,18 +1,19 @@
 services:
-  afritrack:
+  nua:
     build: .
     restart: unless-stopped
     environment:
       NODE_ENV: production
-      AFRITRACK_ORIGIN: ${AFRITRACK_ORIGIN:?Set the public HTTPS origin}
-      AFRITRACK_DB: /data/afritrack.sqlite
+      NUA_ORIGIN: ${NUA_ORIGIN:?Set the public HTTPS origin}
+      NUA_DB: /data/nua.sqlite
     ports:
       - "127.0.0.1:4173:4173"
     volumes:
-      - afritrack-data:/data
+      - nua-data:/data
     security_opt:
       - no-new-privileges:true
     cap_drop:
       - ALL
 volumes:
-  afritrack-data:
+  nua-data:
+

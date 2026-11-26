@@ -1,8 +1,8 @@
-# AfriTrack v4 — Authenticated multi-device foundation
+# NUA v4 — Authenticated multi-device foundation
 
 ## Shipped and tested
 
-- Original AfriTrack minimalist frontend remains functional; v1–v3 user workflows preserved.
+- Original NUA minimalist frontend remains functional; v1–v3 user workflows preserved.
 - SQLite database for independent user identities, account sessions and revisioned per-user diary backups.
 - Sign-up, sign-in, sign-out, current-password change with other-session invalidation, account deletion.
 - Scrypt salt+password hashing, random opaque cookies, hashed session tokens in database, HttpOnly/SameSite=Strict cookies, mutating origin checks, login rate-limit, response hardening, JSON payload limit.

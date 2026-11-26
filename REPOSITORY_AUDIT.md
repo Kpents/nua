@@ -2,7 +2,7 @@
 
 Repository: https://github.com/swapnilpreet/CRONOMETER.COM (public; examined 14 Oct 2026)
 
-**Decision:** Feature reference only, not a safe basis for AfriTrack source reuse or production hosting.
+**Decision:** Feature reference only, not a safe basis for NUA source reuse or production hosting.
 
 ## Confirmed findings from source inspection
 
@@ -19,4 +19,4 @@ Repository: https://github.com/swapnilpreet/CRONOMETER.COM (public; examined 14 
 
 ## Outcome
 
-AfriTrack re-implements app workflows and its design *from scratch*, without copying source or assets from that repository. It is deliberately a locally run, single-browser MVP pending verified nutrition data and a secure production backend.
+NUA re-implements app workflows and its design *from scratch*, without copying source or assets from that repository. It is deliberately a locally run, single-browser MVP pending verified nutrition data and a secure production backend.

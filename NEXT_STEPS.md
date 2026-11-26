@@ -1,4 +1,4 @@
-# AfriTrack next milestones (after v4)
+# NUA next milestones (after v4)
 
 1. **Production hardening:** enforce secure HTTPS deployment, e-mail verification/recovery, MFA or passkeys, backup restore drills, server logs without sensitive data, independent security review, access consent/deletion policies. Transition to managed PostgreSQL when justified.
 2. **Nutrition provenance:** acquire license/permission for authoritative Ghana/FAO ingredient data; add recipe grams and cooked yields, per-nutrient analytical provenance, per-food reviewer decisions, alias/country variants, user-reported corrections and explicit confidence labels. No unsupported micronutrient claims.

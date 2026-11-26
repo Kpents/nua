@@ -1,4 +1,4 @@
-# AfriTrack v5 — release candidate foundation
+# NUA v5 — release candidate foundation
 
 This update preserves the supplied dependency-free PWA and SQLite account service. It is a partial implementation of the supplied v5 specification, not a completed public product.
 
@@ -26,7 +26,7 @@ Open http://localhost:4173. Settings contains account registration and login. Ne
 
 See [V5_RELEASE_STATUS.md](V5_RELEASE_STATUS.md), [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md). The existing detailed [feature matrix](FEATURE_PARITY_MATRIX.md) remains the long-term inventory, with a v5 status addendum.
 
-The client progress build is live at https://kpents.github.io/afritrack/. GitHub Actions passed the tests and Docker build. The full account backend is not deployed. Verified food data, live account hosting/email delivery, PostgreSQL, payment/wearable/AI adapters, professional workflows and comprehensive mobile end-to-end testing remain open.
+The client progress build is live at https://kpents.github.io/nua/. GitHub Actions passed the tests and Docker build. The full account backend is not deployed. Verified food data, live account hosting/email delivery, PostgreSQL, payment/wearable/AI adapters, professional workflows and comprehensive mobile end-to-end testing remain open.
 
 ## Source
 
@@ -34,7 +34,7 @@ The client progress build is live at https://kpents.github.io/afritrack/. GitHub
 
 ## Client preview on GitHub Pages
 
-The public progress preview is designed for `https://kpents.github.io/afritrack/`. Deployment succeeded and the public onboarding, food logging and reload persistence were browser-verified; details are recorded in the release status.
+The public progress preview is designed for `https://kpents.github.io/nua/`. Deployment succeeded and the public onboarding, food logging and reload persistence were browser-verified; details are recorded in the release status.
 
 `node scripts/build-pages.mjs` exports only the frontend to `dist/`, with cloud account controls explicitly unavailable. Diaries, recipes, health entries and exports work in browser storage. The first-use welcome page sets a diary name without creating a cloud account. No sample user histories are seeded. Source food values remain labeled illustrative estimates.
 

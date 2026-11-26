@@ -1,4 +1,4 @@
-# AfriTrack v5 security checklist
+# NUA v5 security checklist
 
 Implemented and covered by API/unit tests: scrypt password hashing, opaque hashed session tokens, account ownership, optimistic revision checks, origin filtering, JSON object/type boundaries, credential input types, payload limits, bounded login rate-limit storage, path restrictions, HTTP security headers and HTTPS-only production configuration. Secure cookies are enabled with an HTTPS public origin. Existing server tests cover password changes and account deletion.
 

@@ -1,4 +1,4 @@
-# AfriTrack v3 — Functional Expansion (14 October 2026)
+# NUA v3 — Functional Expansion (14 October 2026)
 
 ## Features built
 

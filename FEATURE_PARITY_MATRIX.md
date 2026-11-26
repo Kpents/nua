@@ -1,10 +1,10 @@
-# AfriTrack — Cronometer Feature Parity Matrix
+# NUA — Cronometer Feature Parity Matrix
 
-**Audit:** 14 October 2026; updated for AfriTrack v4 on 14 October 2026. **Scope:** features documented on Cronometer public Basic, Gold, Pro, user manual and release notes. This is a practical audit rather than a contractual guarantee of every private setting or unreleased feature.
+**Audit:** 14 October 2026; updated for NUA v4 on 14 October 2026. **Scope:** features documented on Cronometer public Basic, Gold, Pro, user manual and release notes. This is a practical audit rather than a contractual guarantee of every private setting or unreleased feature.
 
 **Status legend:** **Working** = implemented in the locally runnable v4 self-hosted prototype; **Partial** = useful local subset, restricted to verified capabilities / sample data; **Not built** = requires additional engineering, licensing, cloud infrastructure or native/mobile access. **This is an implementation checklist, not a production certification. V4 backend integration tests passed, but complete interactive browser E2E was blocked by the environment.**
 
-| Area | Feature | AfriTrack v4 status |
+| Area | Feature | NUA v4 status |
 |---|---|---|
 | Accounts / platform | Installable offline-first PWA | Working |
 | Accounts / platform | Local backup/restore (v1-compatible) | Working |
@@ -149,7 +149,7 @@
 
 **Inventory:** 140 line items — 50 working, 24 partial, 66 not built. Line items are implementation subfeatures, not independent official Cronometer features; avoid comparing the count with competitor marketing.
 
-## AfriTrack v3 added capabilities
+## NUA v3 added capabilities
 
 - **Working locally:** custom diary groups; multi-select and bulk move/delete; recently logged foods; reusable meal templates; gram/kg text recipe import (including final cooked yield); editable macro presets; food contributors by demo nutrient; two-metric trend charts and saved chart definitions; user-supplied step/water/weight/sleep CSV import; exportable food correction drafts; optional manual entry and traceable aggregation of 20 micronutrients (no missing-as-zero).
 - **Partial:** camera barcode scanning is available only on devices/browsers supporting `BarcodeDetector` and `getUserMedia`, and resolves only barcodes stored in a user's custom food library. Adult BMR/maintenance estimates use a population formula and manually supplied activity levels, not a personalized clinical recommendation. Cooked yield adjustment does not apply food-specific micronutrient retention factors. Manually logged micronutrients are not validated or compared to age-specific dietary reference intakes. Food correction drafts are saved/exported locally; none are submitted to a professional reviewer.
@@ -169,7 +169,7 @@
 | Capability | V4 implementation | Limitation |
 |---|---|---|
 | SQLite account database and sessions | Working | Node.js >=22.13, built-in SQLite experimental API |
-| Password hashing (scrypt) and secure cookie properties | Working | Must deploy behind HTTPS with correct `AFRITRACK_ORIGIN` |
+| Password hashing (scrypt) and secure cookie properties | Working | Must deploy behind HTTPS with correct `NUA_ORIGIN` |
 | Email/password registration and sign-in | Working | No account email verification or password-recovery delivery |
 | Change password and revoke other sessions | Working | No MFA, security notifications or unusual-sign-in detection |
 | Separate per-user server backups | Working | Data is stored in plaintext at rest; restrict database host/permissions |

@@ -1,6 +1,6 @@
 # Food photo inventory
 
-Updated 24 October 2026. All five food photos were supplied by the user in this chat for use in AfriTrack. Converted to WebP, maintaining aspect ratio and limiting the longest edge to 1200 pixels. No generative processing was used.
+Updated 24 October 2026. All five food photos were supplied by the user in this chat for use in NUA. Converted to WebP, maintaining aspect ratio and limiting the longest edge to 1200 pixels. No generative processing was used.
 
 | Asset | Subject |
 | --- | --- |

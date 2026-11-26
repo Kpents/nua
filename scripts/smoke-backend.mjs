@@ -9,10 +9,10 @@ async function request(path,{method='GET',body,authenticated=false}={}){
  const data=await response.json();assert.ok(response.ok,`${path}: HTTP ${response.status}`);return data;
 }
 assert.equal((await request('/api/health')).ok,true);
-const html=await fetch(new URL('/',base));assert.equal(html.status,200);assert.ok((await html.text()).includes('AfriTrack'));
+const html=await fetch(new URL('/',base));assert.equal(html.status,200);assert.ok((await html.text()).includes('NUA'));
 const config=await fetch(new URL('/src/deployment.js',base));assert.equal(config.status,200);assert.ok((await config.text()).includes('STATIC_PREVIEW = false'));
 if(process.argv.includes('--account')){
- const email=`afritrack-smoke-${randomBytes(8).toString('hex')}@example.invalid`,password=randomBytes(24).toString('base64url');let created=false;
+ const email=`nua-smoke-${randomBytes(8).toString('hex')}@example.invalid`,password=randomBytes(24).toString('base64url');let created=false;
  try{
   await request('/api/auth/register',{method:'POST',body:{email,password}});created=true;
   assert.equal((await request('/api/session',{authenticated:true})).user.email,email);

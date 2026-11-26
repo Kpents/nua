@@ -1,4 +1,4 @@
-# AfriTrack v5 implementation log
+# NUA v5 implementation log
 
 2026-10-24: Audited the supplied PWA, Node HTTP API, SQLite schema, cloud client, test suites and release notes. No React or Express dependencies exist; retain the working implementation rather than rewrite it. No Git metadata was supplied.
 
@@ -14,9 +14,9 @@ Architecture decision: SQLite on a persistent local volume is the supported depl
 
 Validation outcome: 46 tests passed on Node 24.18.0 after rerunning API tests with loopback permission (initial sandbox run returned EACCES). Desktop guest food logging and reload persistence verified in the in-app browser. Mobile dashboard/explorer inspected at 390x844; new screenshots captured. Docker executable not found; packaging runtime not verified. No production deployment performed. Scope remains a partial v5 foundation; see V5_RELEASE_STATUS.md.
 
-Client review update: added a responsive welcome/onboarding flow, explicit static-preview mode, GitHub Pages export and Actions deployment. Built and browser-tested at /afritrack/; onboarding stores the selected name and navigates to a real empty diary. The separately hosted backend remains required for accounts. External integrations remain unfinished; publishing the client preview does not certify full production readiness.
+Client review update: added a responsive welcome/onboarding flow, explicit static-preview mode, GitHub Pages export and Actions deployment. Built and browser-tested at /nua/; onboarding stores the selected name and navigates to a real empty diary. The separately hosted backend remains required for accounts. External integrations remain unfinished; publishing the client preview does not certify full production readiness.
 
-Published source to Kpents/afritrack using Git Credential Manager after the connector returned 403 for writes. GitHub Actions validated tests and Docker build. Enabled Pages Actions source, reran the initial deploy after enabling Pages, and verified the reachable HTTPS client preview. End-to-end live guest flow and reload persistence passed. Account backend hosting and external integrations remain outstanding.
+Published source to Kpents/nua using Git Credential Manager after the connector returned 403 for writes. GitHub Actions validated tests and Docker build. Enabled Pages Actions source, reran the initial deploy after enabling Pages, and verified the reachable HTTPS client preview. End-to-end live guest flow and reload persistence passed. Account backend hosting and external integrations remain outstanding.
 
 24 October 2026: Replaced all five generated food assets with user-supplied food photographs, optimized as WebP without generative processing. Updated offline cache version; documented photo provenance and the doro wat-only image. Nutritional data was not changed.
 
@@ -31,3 +31,5 @@ Introduced numbered, transactional migrations through schema v3 and a migration 
 Browser automation was attempted but its session expired; no fresh visual or browser end-to-end certification is claimed for this milestone. Hosting and live email still require user-owned service access and configuration. No paid deployment was started.
 
 Validation on 26 November 2026: 56 automated tests passed with loopback enabled; backend smoke checks passed and removed the synthetic account; syntax checks passed for 33 JavaScript files; static preview build succeeded. Docker was not rerun locally in this milestone. No live hosting or email credentials were used.
+
+26 November 2026: Renamed the public application and GitHub repository to NUA. Updated wordmarks, titles, install metadata, export filenames, messages and email branding. Preserved invisible storage/session compatibility for existing records. All 57 automated tests passed, including the new public-branding sweep. Public preview target: https://kpents.github.io/nua/.

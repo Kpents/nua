@@ -1,4 +1,4 @@
-// AfriTrack demonstration catalog.
+// NUA demonstration catalog.
 // All numeric nutrient values below are ILLUSTRATIVE TEST FIXTURES, NOT verified food-composition measurements.
 // Before production, replace with region- and recipe-specific, sourced, reviewed records.
 export const REGIONS = ['All', 'West Africa', 'East Africa', 'Southern Africa', 'North Africa', 'Central Africa'];

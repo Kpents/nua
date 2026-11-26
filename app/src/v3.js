@@ -1,4 +1,4 @@
-/** AfriTrack v3 – all features in this file work offline using explicit user-entered or demo data.
+/** NUA v3 – all features in this file work offline using explicit user-entered or demo data.
  * No feature here confers real nutrition verification, clinical status or cloud synchronization.
  */
 import {scaledNutrition,sumNutrition,round,isoLocal} from './nutrition.js';

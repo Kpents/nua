@@ -27,7 +27,7 @@ export function saveState(state) {localStorage.setItem(KEY,JSON.stringify(state)
 export function clearState() {const s=ensureV3(ensureExtensions(fresh())); saveState(s); return s;}
 export function importState(json) {
   const parsed=JSON.parse(json);
-  if(!parsed || parsed.version!==1 || !Array.isArray(parsed.diary) || !Array.isArray(parsed.customFoods) || !parsed.goals) throw new Error('This is not an AfriTrack v1 backup.');
+  if(!parsed || parsed.version!==1 || !Array.isArray(parsed.diary) || !Array.isArray(parsed.customFoods) || !parsed.goals) throw new Error('This is not an NUA v1 backup.');
   // Keep only a known, constrained data model rather than trusting arbitrary imported keys.
   const base=fresh();
   const imported={...base,

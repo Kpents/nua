@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: afritrack
+    name: nua
     runtime: node
     plan: starter
     numInstances: 1
@@ -9,7 +9,7 @@ services:
     healthCheckPath: /api/health
     autoDeployTrigger: checksPass
     disk:
-      name: afritrack-data
+      name: nua-data
       mountPath: /var/data
       sizeGB: 1
     envVars:
@@ -17,5 +17,6 @@ services:
         value: 24.18.0
       - key: NODE_ENV
         value: production
-      - key: AFRITRACK_DB
-        value: /var/data/afritrack.sqlite
+      - key: NUA_DB
+        value: /var/data/nua.sqlite
+
