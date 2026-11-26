@@ -3,7 +3,8 @@ WORKDIR /build
 COPY app ./app
 COPY server ./server
 COPY tests ./tests
-RUN cd app && npm test
+COPY scripts ./scripts
+RUN node scripts/check.mjs && cd app && npm test
 
 FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production PORT=4173 AFRITRACK_DB=/data/afritrack.sqlite

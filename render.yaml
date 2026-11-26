@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: afritrack
+    runtime: node
+    plan: starter
+    numInstances: 1
+    buildCommand: npm test --prefix app
+    startCommand: node server/server.mjs
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    disk:
+      name: afritrack-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 24.18.0
+      - key: NODE_ENV
+        value: production
+      - key: AFRITRACK_DB
+        value: /var/data/afritrack.sqlite

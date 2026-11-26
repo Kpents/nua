@@ -221,3 +221,7 @@ The v4 rows above are retained as historical inventory, not newly certified v5 p
 | Docker / CI | Configured, unverified runtime | Docker not available locally; CI has not run on GitHub |
 | Public deployment | Not completed | Hosting, domain, TLS and reachable production URL required |
 | Recovery, payments, wearables, AI, professional collaboration | Not implemented | External services and remaining engineering required |
+
+## November 2026 scope update
+
+Account email recovery/verification and idempotent snapshot upload are implemented and regression-tested, pending final test results in the implementation log. Schema migrations are numbered and transactional. Recovery requires real server-only mail credentials; cloud access requires a hosted same-origin backend. No record-level conflict merge, production deployment or newly verified food data is claimed.

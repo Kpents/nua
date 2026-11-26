@@ -19,3 +19,15 @@ Client review update: added a responsive welcome/onboarding flow, explicit stati
 Published source to Kpents/afritrack using Git Credential Manager after the connector returned 403 for writes. GitHub Actions validated tests and Docker build. Enabled Pages Actions source, reran the initial deploy after enabling Pages, and verified the reachable HTTPS client preview. End-to-end live guest flow and reload persistence passed. Account backend hosting and external integrations remain outstanding.
 
 24 October 2026: Replaced all five generated food assets with user-supplied food photographs, optimized as WebP without generative processing. Updated offline cache version; documented photo provenance and the doro wat-only image. Nutritional data was not changed.
+
+24 October 2026 — Account hosting preparation: implemented schema v2 account-action tokens, password reset, email verification, server-only Resend mail adapter, capability-aware settings forms, and a single-instance Render blueprint with a persistent disk. Added backend smoke tooling. 50 tests passed, including reset expiry/replay/purpose isolation, session revocation, non-enumerating API responses, verified-email state, disabled mail behavior and provider adapter requests. Local backend smoke passed using a disposable synthetic account, which was then removed. No real mail was sent and no paid hosting was provisioned. Render sign-in and cost approval remain external prerequisites.
+
+## 26 November 2026 — Account reliability milestone
+
+Finished the previously uncommitted account-recovery and email-verification implementation and Render configuration. Added an immutable pending-save envelope in browser storage and bounded server receipts (latest 100 saves per account). Repeated identical saves return their original revision; reused IDs with changed payloads are rejected. Receipt eviction fails safely with a conflict. Newer local edits remain queued after an old save is acknowledged.
+
+Introduced numbered, transactional migrations through schema v3 and a migration CLI. Added regressions for real legacy upgrades, migration rollback, replay after server/browser restart, account isolation, expired sessions and late activation responses. Added syntax checks to CI and Docker verification. Git/Docker now ignore all .env variants except the example.
+
+Browser automation was attempted but its session expired; no fresh visual or browser end-to-end certification is claimed for this milestone. Hosting and live email still require user-owned service access and configuration. No paid deployment was started.
+
+Validation on 26 November 2026: 56 automated tests passed with loopback enabled; backend smoke checks passed and removed the synthetic account; syntax checks passed for 33 JavaScript files; static preview build succeeded. Docker was not rerun locally in this milestone. No live hosting or email credentials were used.

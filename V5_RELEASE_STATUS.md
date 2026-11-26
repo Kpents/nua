@@ -27,3 +27,13 @@ Screenshots represent the changed implementation, not the supplied reference or 
 
 Created public repository https://github.com/Kpents/afritrack and published https://kpents.github.io/afritrack/ on 24 October 2026. Checked onboarding, food explorer, 100 g jollof logging (155 illustrative kcal), reload persistence and mobile rendering at 390x844 on the live site. Source and preview contain no server databases or real user health histories. New screenshot: screenshots/v5-live-welcome.png. The hosted preview has explicitly disabled cloud account controls and stores each reviewer's records only in that browser.
 
+
+## Account service preparation update
+
+50 tests passed after adding password recovery and email verification, including expiry, replay and session invalidation tests. The local backend smoke checks passed using a disposable synthetic account. `render.yaml` and deployment instructions are ready. These are implementation/test results; Render provisioning and real email delivery are not verified. Account email remains disabled without server-side provider credentials and a public origin. Email verification status is tracked but does not yet gate access.
+
+## 26 November 2026 — Account reliability
+
+Implemented recovery/verification, server-side mail capability checks, a Render persistent-disk blueprint, atomic numbered migrations to schema v3, and idempotent sync retries. Database/API/client regression tests exercise legacy preservation, rollback, lost-response replay, request-ID misuse, newer offline edits, expired sessions and cross-account late responses. JavaScript syntax checks and the static build were executed successfully. Browser automation expired before a fresh visual check; live inbox delivery, backend deployment and mobile end-to-end certification remain unverified. Existing verified-food and external-integration blockers remain.
+
+Final local validation: 56 automated tests passed, 33 JavaScript files passed syntax checks, static Pages build succeeded, and disposable-account backend smoke passed. This milestone is committed locally; publication/deployment is a separate action.

@@ -20,4 +20,11 @@ test('JSON boundary, invalid origin, password types and health',async t=>{
  const response=await fetch(base+'/api/account',{method:'DELETE',headers:{'Content-Type':'application/json',Cookie:cookie},body:'{}'});
  assert.equal(response.status,403);
  const health=await fetch(base+'/api/health');assert.equal((await health.json()).version,'v5');
+ const state={version:1,goals:{kcal:2000},diary:[],customFoods:[]};
+ async function save(body){const r=await fetch(base+'/api/state',{method:'PUT',headers:{'Content-Type':'application/json',Cookie:cookie},body:JSON.stringify(body)});return {status:r.status,body:await r.json()};}
+ assert.equal((await save({revision:0,state,requestId:'short'})).status,400);
+ const input={revision:0,state,requestId:'api-save-request-12345'};
+ assert.deepEqual(await save(input),{status:200,body:{revision:1}});
+ assert.deepEqual(await save(input),{status:200,body:{revision:1}});
+ assert.equal((await save({...input,state:{...state,goals:{kcal:2200}}})).status,422);
 });

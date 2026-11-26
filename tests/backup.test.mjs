@@ -12,7 +12,7 @@ test('legacy schema upgrade is nondestructive; backup restores a consistent snap
  const db=openDatabase(path);
  db.prepare('INSERT INTO users VALUES (?,?,?,?,?)').run('test','test@example.com','hash','salt',1);
  db.exec('PRAGMA user_version=0');db.close();
- const reopened=openDatabase(path);assert.equal(reopened.prepare('PRAGMA user_version').get().user_version,1);
+ const reopened=openDatabase(path);assert.equal(reopened.prepare('PRAGMA user_version').get().user_version,3);
  assert.equal(reopened.prepare('SELECT count(*) AS n FROM users').get().n,1);
  execFileSync(process.execPath,['server/backup.mjs',path,backup],{cwd:new URL('..',import.meta.url)});
  reopened.close();

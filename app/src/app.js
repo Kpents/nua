@@ -12,6 +12,7 @@ let state = ensureV3(ensureExtensions(loadState()));
 const cloud = new CloudSync({replaceLocal(next){state=ensureV3(ensureExtensions(next));render();},readLocal(){return state;},onChange(){if(ui?.page==='settings')render();}});
 const ui={page:'home',day:isoLocal(),region:'All',query:'',favoritesOnly:false,modal:null,foodId:null,entryId:null,meal:'Lunch',grams:250,addons:[],recipeIngredients:[],recipeFood:'jollof',recipeGrams:100,insights:'week',toast:'',toolsTab:'plan',selectedWeekDay:1,chartMetric:'kcal',chartDays:7,oracleField:'protein',smartText:''};
 if(!state.preferences?.onboarded&&!state.diary.length&&!state.customFoods.length)ui.page='welcome';
+if(cloud.linkAction)ui.page='settings';
 ui.v3ChartA='kcal';ui.v3ChartB='steps';ui.v3ChartDays=14;
 const app=document.getElementById('app');
 let cameraScanStream=null,cameraScanToken=0;
@@ -152,7 +153,10 @@ if(e.target.id==='chart-days'){ui.chartDays=Number(e.target.value);render();retu
 if(e.target.id==='oracle-field'){ui.oracleField=e.target.value;render();return;}
 if(e.target.id==='smart-text')ui.smartText=e.target.value;
 if(e.target.id==='recipe-select')ui.recipeFood=e.target.value;if(e.target.id==='recipe-grams')ui.recipeGrams=Number(e.target.value);}
-function handleSubmit(e){if(e.target.id==='onboarding-form'){e.preventDefault();const name=String(new FormData(e.target).get('name')||'').trim().slice(0,40);if(!name)return notify('Enter your name');state.profile.name=name;state.preferences={...state.preferences,onboarded:true};ui.page='home';persist('Welcome to AfriTrack');return;}if(e.target.id==='cloud-login-form'){
+function handleSubmit(e){
+ const emailActions={'account-reset-request-form':'requestReset','account-reset-confirm-form':'reset','account-verify-request-form':'requestVerification','account-verify-confirm-form':'verify'};
+ if(emailActions[e.target.id]){e.preventDefault();const form=e.target,button=form.querySelector('button[type="submit"]'),action=emailActions[form.id],fd=new FormData(form);button.disabled=true;cloud.accountEmail(action,String(fd.get('email')||''),String(fd.get('password')||'')).then(async result=>{if(action==='verify'){const session=await fetch('/api/session',{cache:'no-store',credentials:'same-origin'}).then(r=>r.json());if(session.user?.id===cloud.user?.id)cloud.user=session.user;}render();notify(result.message||(action==='reset'?'Password reset. Sign in again.':'Email verified.'));if(action==='reset')setTimeout(()=>window.location.reload(),1500);}).catch(err=>{button.disabled=false;notify(err.message);});return;}
+ if(e.target.id==='onboarding-form'){e.preventDefault();const name=String(new FormData(e.target).get('name')||'').trim().slice(0,40);if(!name)return notify('Enter your name');state.profile.name=name;state.preferences={...state.preferences,onboarded:true};ui.page='home';persist('Welcome to AfriTrack');return;}if(e.target.id==='cloud-login-form'){
  e.preventDefault();const fd=new FormData(e.target), submit=e.submitter?.value||'login';
  cloud.signIn(String(fd.get('email')),String(fd.get('password')),submit==='register').then(()=>{ui.page='settings';render();notify('Account ready')}).catch(err=>notify(err.message||'Sign-in failed'));return;
  }
@@ -274,5 +278,3 @@ setInterval(()=>{if(ui.page==='tools'&&ui.toolsTab==='fast'){
  if(f&&el){const mins=Math.max(0,Math.round((Date.now()-f.start)/60000));el.textContent=`${Math.floor(mins/60)}h ${mins%60}m`;}
 }},30_000);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
-
-

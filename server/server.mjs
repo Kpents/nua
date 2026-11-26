@@ -2,6 +2,8 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, join, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {createMailer} from './mail.mjs';
+import {issueAccountToken,consumeAccountToken,revokeAccountToken} from './recovery.mjs';
 import { openDatabase, register, signIn, createSession, findSession, revokeSession, getBackup, putBackup, deleteAccount, changePassword } from './db.mjs';
 
 const root=resolve(fileURLToPath(new URL('../app/',import.meta.url)));
@@ -16,7 +18,8 @@ async function readJson(req){
  for await(const chunk of req){size+=chunk.length;if(size>2_200_000)throw Object.assign(new Error('Request exceeds 2.2 MB'),{status:413});chunks.push(chunk);}
  try{const value=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw Object.assign(new Error('Expected a JSON object.'),{status:400});}
 }
-export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRACK_ORIGIN||'',now=()=>Date.now()}={}){
+export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRACK_ORIGIN||process.env.RENDER_EXTERNAL_URL||'',now=()=>Date.now(),mailer=createMailer()}={}){
+ if(publicOrigin){const parsed=new URL(publicOrigin);if(parsed.origin!==publicOrigin||!['https:','http:'].includes(parsed.protocol))throw Error('AFRITRACK_ORIGIN must be an exact HTTP(S) origin without a trailing slash.');}
  if(process.env.NODE_ENV==='production'&&!publicOrigin.startsWith('https://'))throw Error('Production requires AFRITRACK_ORIGIN with HTTPS.');
  const db=openDatabase(databasePath), secure=publicOrigin.startsWith('https://'), rates=new Map();
  function guard(req){
@@ -39,6 +42,19 @@ export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRA
     if(!guard(req)){json(res,403,{error:'Cross-origin request blocked.'});return;}
     const route=url.pathname,method=req.method;
     if(route==='/api/health'&&method==='GET'){db.prepare('SELECT 1').get();json(res,200,{ok:true,version:'v5'});return;}
+    const accountEmailEnabled=Boolean(mailer.enabled&&publicOrigin);
+    if(['/api/auth/reset/request','/api/auth/reset/confirm','/api/auth/email/confirm'].includes(route)&&method==='POST'){
+     if(!rateLimit(req)){json(res,429,{error:'Too many account requests. Try again later.'});return;}
+     if(!accountEmailEnabled){json(res,503,{error:'Account email is not configured on this server.'});return;}
+     const body=await readJson(req);
+     if(route==='/api/auth/reset/request'){
+      const issued=issueAccountToken(db,body.email,'reset',now());
+      if(issued){try{await mailer.send({email:issued.email,url:`${publicOrigin}/#reset=${issued.token}`,purpose:'reset'});}catch{revokeAccountToken(db,issued.token);/* Same response for known and unknown addresses. */}}
+      json(res,202,{message:'If an account exists and email delivery is available, a reset link will arrive shortly.'});return;
+     }
+     await consumeAccountToken(db,body.token,route.includes('/reset/')?'reset':'verify',body.password,now);
+     json(res,200,{ok:true});return;
+    }
     if((route==='/api/auth/register'||route==='/api/auth/login')&&method==='POST'){
      if(!rateLimit(req)){json(res,429,{error:'Too many login attempts. Try again later.'});return;}
      const body=await readJson(req);
@@ -48,8 +64,16 @@ export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRA
      json(res,200,{user}, {'Set-Cookie':cookie(session.token,secure)});return;
     }
     const token=getCookie(req),user=findSession(db,token);
-    if(route==='/api/session'&&method==='GET'){json(res,200,{user});return;}
+    if(route==='/api/session'&&method==='GET'){json(res,200,{user,accountEmailEnabled});return;}
     if(!user){json(res,401,{error:'Sign in to continue.'});return;}
+    if(route==='/api/auth/email/request'&&method==='POST'){
+     if(!rateLimit(req)){json(res,429,{error:'Too many account requests. Try again later.'});return;}
+     if(!accountEmailEnabled){json(res,503,{error:'Account email is not configured on this server.'});return;}
+     if(user.emailVerified){json(res,200,{message:'Your email is already verified.'});return;}
+     const issued=issueAccountToken(db,user.email,'verify',now());
+     try{await mailer.send({email:issued.email,url:`${publicOrigin}/#verify=${issued.token}`,purpose:'verify'});}catch{revokeAccountToken(db,issued.token);json(res,503,{error:'Verification email is temporarily unavailable.'});return;}
+     json(res,202,{message:'Verification link sent. It expires in 30 minutes.'});return;
+    }
     if(route==='/api/auth/logout'&&method==='POST'){revokeSession(db,token);json(res,200,{ok:true},{'Set-Cookie':cookie('',secure,true)});return;}
     if(route==='/api/state'&&method==='GET'){const backup=getBackup(db,user.id);json(res,200,{revision:backup.revision,state:backup.body?JSON.parse(backup.body):null,updatedAt:backup.updated_at});return;}
     if(route==='/api/state'&&method==='PUT'){
@@ -57,7 +81,8 @@ export function makeServer({databasePath=dbFile,publicOrigin=process.env.AFRITRA
      if(!Number.isSafeInteger(input.revision)||input.revision<0){json(res,400,{error:'Expected a nonnegative revision.'});return;}
      const s=input.state;
      if(!s||s.version!==1||!Array.isArray(s.diary)||!Array.isArray(s.customFoods)||!s.goals||typeof s.goals!=='object'||Array.isArray(s.goals)){json(res,400,{error:'Invalid AfriTrack backup shape.'});return;}
-     const saved=putBackup(db,user.id,s,input.revision);
+     if(input.requestId!==undefined&&(typeof input.requestId!=='string'||!/^[A-Za-z0-9_-]{16,100}$/.test(input.requestId))){json(res,400,{error:'Invalid save request ID.'});return;}
+     const saved=putBackup(db,user.id,s,input.revision,input.requestId);
      if(saved.conflict){json(res,409,{error:'Another device updated this account. Resolve the conflict before syncing.',revision:saved.revision});return;}
      json(res,200,{revision:saved.revision});return;
     }

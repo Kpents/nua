@@ -26,7 +26,7 @@ Open http://localhost:4173. Settings contains account registration and login. Ne
 
 See [V5_RELEASE_STATUS.md](V5_RELEASE_STATUS.md), [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md), [DEPLOYMENT.md](DEPLOYMENT.md), and [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md). The existing detailed [feature matrix](FEATURE_PARITY_MATRIX.md) remains the long-term inventory, with a v5 status addendum.
 
-The client progress build is live at https://kpents.github.io/afritrack/. GitHub Actions passed the tests and Docker build. The full account backend is not deployed. Verified food data, email recovery, PostgreSQL, payment/wearable/AI adapters, dedicated onboarding and professional workflows, and comprehensive mobile end-to-end testing remain open.
+The client progress build is live at https://kpents.github.io/afritrack/. GitHub Actions passed the tests and Docker build. The full account backend is not deployed. Verified food data, live account hosting/email delivery, PostgreSQL, payment/wearable/AI adapters, professional workflows and comprehensive mobile end-to-end testing remain open.
 
 ## Source
 
@@ -40,3 +40,10 @@ The public progress preview is designed for `https://kpents.github.io/afritrack/
 
 The Pages workflow runs tests, builds and deploys on main. In repository Settings → Pages, select GitHub Actions as the source. The full Node/SQLite backend is in the repository but does not execute on GitHub Pages. A separate persistent server deployment is required for registration and cross-device sync.
 
+
+Account recovery and verification are now implemented with expiring single-use links and a server-side email adapter, covered by automated tests. They remain disabled until transactional email is configured. The persistent account-hosting configuration is in `render.yaml`; see DEPLOYMENT.md for the exact steps and paid-service review gate. Backend hosting is separate from GitHub Pages.
+
+
+## 26 November 2026 update
+
+Account recovery/verification, schema v3 transactional migrations and safe pending-save retries are implemented. A lost upload response can be replayed after restart without duplicate writes; newer local edits remain queued. Expired sessions expose reauthentication and preserve records. Run `node scripts/check.mjs`, `npm test --prefix app`, and `node scripts/build-pages.mjs` to validate locally. See replica/backend.md for scope and remaining operational gates. No new hosted backend or live mail delivery is claimed.

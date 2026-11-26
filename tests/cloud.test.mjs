@@ -90,3 +90,34 @@ test('transient sync failure retains durable pending data and schedules bounded 
  await cloud.sync();assert.equal(cloud.pending,false);assert.equal(cloud.status,'synced');
  assert.equal(localStorage.getItem('afritrack.v4.pending.'+user.id),null);assert.equal(cloud.retryDelay,1000);
 });
+
+test('lost response replays the durable envelope after reload and preserves subsequent local edits',async()=>{
+ storage.clear();setStorageScope(user.id);let current=data();saveState(current);const server={revision:0,state:null},receipts=new Map(),posted=[];let loseResponse=true;
+ globalThis.fetch=async(path,opts={})=>{
+  if(path==='/api/state'&&opts.method==='PUT'){
+   const body=JSON.parse(opts.body);posted.push(body);if(receipts.has(body.requestId))return {ok:true,json:async()=>({revision:receipts.get(body.requestId)})};
+   if(body.revision!==server.revision)return {ok:false,status:409,json:async()=>({error:'conflict'})};
+   server.state=body.state;server.revision++;receipts.set(body.requestId,server.revision);if(loseResponse){loseResponse=false;throw Error('response lost');}return {ok:true,json:async()=>({revision:server.revision})};
+  }if(path==='/api/state')return {ok:true,json:async()=>server};throw Error('Unexpected request');
+ };
+ const first=new CloudSync({readLocal:()=>current,replaceLocal:x=>current=x});first.schedule=()=>{};first.user=user;first.markDirty();await first.sync();assert.equal(first.status,'offline');assert.equal(server.revision,1);
+ current.profile.name='Newer offline edit';saveState(current);
+ const reopened=new CloudSync({readLocal:()=>current,replaceLocal:x=>current=x});reopened.schedule=()=>{};await reopened.activate(user);assert.equal(reopened.conflict,false);
+ await reopened.sync();assert.deepEqual(posted[0],posted[1]);assert.equal(reopened.pending,true);assert.equal(server.revision,1);assert.equal(current.profile.name,'Newer offline edit');
+ await reopened.sync();assert.equal(reopened.pending,false);assert.equal(server.revision,2);assert.notEqual(posted[1].requestId,posted[2].requestId);assert.equal(server.state.profile.name,'Newer offline edit');assert.equal(localStorage.getItem('afritrack.v5.outbox.'+user.id),null);
+});
+test('expired session preserves unsynced records and stops background retries',async()=>{
+ storage.clear();setStorageScope(user.id);let current=data();saveState(current);const cloud=new CloudSync({readLocal:()=>current,replaceLocal:x=>current=x});cloud.user=user;cloud.pending=true;const scheduled=[];cloud.schedule=ms=>scheduled.push(ms);
+ globalThis.fetch=async()=>({ok:false,status:401,json:async()=>({error:'Sign in'})});await cloud.sync();assert.equal(cloud.status,'session-expired');assert.equal(cloud.pending,true);assert.deepEqual(scheduled,[]);assert.ok(localStorage.getItem('afritrack.v5.outbox.'+user.id));
+});
+
+test('late activation response cannot import another account into the active browser scope',async()=>{
+ storage.clear();setStorageScope(null);let current;let resolveFirst;const other={id:'another-user',email:'other@example.com'};
+ globalThis.fetch=async()=>new Promise(resolve=>{resolveFirst=resolve;});
+ const cloud=new CloudSync({readLocal:()=>current,replaceLocal:x=>current=x});cloud.schedule=()=>{};
+ const first=cloud.activate(user);
+ globalThis.fetch=async()=>({ok:true,json:async()=>({revision:1,state:{...data(),profile:{name:'Second account'}}})});
+ await cloud.activate(other);
+ resolveFirst({ok:true,json:async()=>({revision:8,state:{...data(),profile:{name:'First account private data'}}})});await first;
+ assert.equal(cloud.user.id,other.id);assert.equal(current.profile.name,'Second account');assert.equal(loadState().profile.name,'Second account');assert.equal(cloud.revision,1);
+});

@@ -1,7 +1,9 @@
-import { setStorageScope, loadState, saveState, importState, clearScopedState } from './store.js';
+import { setStorageScope, loadState, saveState, importState, clearScopedState, uid } from './store.js';
 import { STATIC_PREVIEW } from './deployment.js';
 const pendingKey=id=>`afritrack.v4.pending.${id}`;
 const revKey=id=>`afritrack.v4.revision.${id}`;
+const outboxKey=id=>`afritrack.v5.outbox.${id}`;
+function queuedSave(id){try{const value=JSON.parse(localStorage.getItem(outboxKey(id)));return value&&typeof value.requestId==='string'&&Number.isSafeInteger(value.revision)&&value.state?value:null;}catch{return null;}}
 const req=async(path,options={})=>{
  const response=await fetch(path,{credentials:'same-origin',cache:'no-store',...options,headers:{...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  let result={};try{result=await response.json();}catch{}
@@ -13,13 +15,18 @@ export class CloudSync {
   this.user=null;this.revision=0;this.status='guest';this.pending=false;this.conflict=false;
   this.replaceLocal=replaceLocal;this.readLocal=readLocal;this.onChange=onChange;
   this.timer=null;this.busy=false;this.changes=0;this.enabled=true;this.retryDelay=1000;
+  this.accountEmailEnabled=false;
+  const fragment=new URLSearchParams(window.location?.hash?.slice(1)||'');
+  this.linkAction=fragment.has('reset')?'reset':fragment.has('verify')?'verify':null;
+  this.linkToken=this.linkAction?fragment.get(this.linkAction):null;
+  if(this.linkAction&&window.history)window.history.replaceState(null,'',window.location.pathname+window.location.search);
   window.addEventListener('online',()=>{if(this.user&&this.pending)this.schedule(100);else if(this.user)this.refresh();});
   window.addEventListener('focus',()=>{if(this.user&&!this.pending)this.refresh();});
  }
  changed(){this.onChange();}
  async start(){
   if(STATIC_PREVIEW){this.enabled=false;this.status='local-only';this.changed();return;}
-  try{const result=await req('/api/session');if(result.user)await this.activate(result.user);else{this.status='guest';this.changed();}}
+  try{const result=await req('/api/session');this.accountEmailEnabled=Boolean(result.accountEmailEnabled);if(result.user)await this.activate(result.user);else{this.status='guest';this.changed();}}
   catch{this.enabled=false;this.status='local-only';this.changed();}
  }
  async signIn(email,password,register=false){
@@ -38,16 +45,17 @@ export class CloudSync {
   this.replaceLocal(local);
   try{
    const remote=await req('/api/state');
+   if(this.user?.id!==user.id)return;
    if(this.pending){
     // Keep unsynced local edits; never overwrite them with a remote snapshot.
-    if(remote.revision!==this.revision){this.conflict=true;this.status='conflict';}
+    if(remote.revision!==this.revision&&!queuedSave(user.id)){this.conflict=true;this.status='conflict';}
     else {this.status='pending';this.schedule(50);}
    }else{
     this.revision=remote.revision;localStorage.setItem(revKey(user.id),String(this.revision));
     if(remote.state){const validated=importState(JSON.stringify(remote.state));this.replaceLocal(validated);this.status='synced';}
     else {this.status='pending';this.markDirty();}
    }
-  }catch{this.status='offline';}
+  }catch{if(this.user?.id!==user.id)return;this.status='offline';}
   this.changed();
  }
  markDirty(){
@@ -57,7 +65,7 @@ export class CloudSync {
   if(!this.conflict){this.status=navigator.onLine?'pending':'offline';this.schedule();}
   this.changed();
  }
- schedule(delay=750){clearTimeout(this.timer);if(!this.user||this.conflict)return;this.timer=setTimeout(()=>this.sync(),delay);}
+ schedule(delay=750){clearTimeout(this.timer);if(!this.user||this.conflict)return;this.timer=setTimeout(()=>this.sync(),delay);this.timer?.unref?.();}
  async refresh(){
   if(!this.user||this.busy||this.pending||this.conflict)return;
   const userId=this.user.id;
@@ -77,21 +85,27 @@ export class CloudSync {
   if(!this.pending){await this.refresh();return;}
   this.busy=true;this.status='syncing';this.changed();const seq=this.changes,userId=this.user.id;
   try{
-   const value=await req('/api/state',{method:'PUT',body:JSON.stringify({revision:this.revision,state:this.readLocal()})});
+   let envelope=queuedSave(userId);
+   if(!envelope){envelope={revision:this.revision,state:JSON.parse(JSON.stringify(this.readLocal())),requestId:uid().replace(/[^A-Za-z0-9_-]/g,'')};localStorage.setItem(outboxKey(userId),JSON.stringify(envelope));}
+   const value=await req('/api/state',{method:'PUT',body:JSON.stringify(envelope)});
    if(this.user?.id!==userId)return;
    this.revision=value.revision;localStorage.setItem(revKey(userId),String(this.revision));
    this.retryDelay=1000;
-   if(this.changes===seq){this.pending=false;localStorage.removeItem(pendingKey(userId));this.status='synced';}
+   localStorage.removeItem(outboxKey(userId));
+   if(this.changes===seq&&JSON.stringify(this.readLocal())===JSON.stringify(envelope.state)){this.pending=false;localStorage.removeItem(pendingKey(userId));this.status='synced';}
    else {this.status='pending';}
   }catch(err){
    if(this.user?.id!==userId)return;
    if(err.status===409){this.conflict=true;this.status='conflict';}
+   else if(err.status===401)this.status='session-expired';
+   else if(err.status===400||err.status===413||err.status===422){this.status='save-error';localStorage.removeItem(outboxKey(userId));}
    else this.status='offline';
-  }finally{this.busy=false;this.changed();if(this.pending&&!this.conflict&&this.user?.id===userId){if(this.status==='pending')this.schedule(200);else if(this.status==='offline'){this.schedule(this.retryDelay);this.retryDelay=Math.min(this.retryDelay*2,60000);}}}
+  }finally{this.busy=false;this.changed();if(this.user?.id===userId){if(this.pending&&!this.conflict){if(this.status==='pending')this.schedule(200);else if(this.status==='offline'){this.schedule(this.retryDelay);this.retryDelay=Math.min(this.retryDelay*2,60000);}}else if(!this.pending&&this.status==='synced')this.schedule(200);}}
  }
  async useServer(){
   if(!this.user)throw Error('Sign in first.');
   const remote=await req('/api/state');
+  localStorage.removeItem(outboxKey(this.user.id));
   this.pending=false;this.conflict=false;this.changes++;
   this.revision=remote.revision;
   localStorage.setItem(revKey(this.user.id),String(this.revision));localStorage.removeItem(pendingKey(this.user.id));
@@ -102,6 +116,7 @@ export class CloudSync {
  async replaceServer(){
   if(!this.user)throw Error('Sign in first.');
   const latest=await req('/api/state');
+  localStorage.removeItem(outboxKey(this.user.id));
   this.revision=latest.revision;this.conflict=false;this.status='pending';this.pending=true;
   localStorage.setItem(pendingKey(this.user.id),'1');this.changed();await this.sync();
   if(this.conflict)throw Error('The account changed again. Try resolving once more.');
@@ -122,24 +137,42 @@ export class CloudSync {
   if(this.pending)throw Error('Unsynced changes. Connect and sync before signing out, or download a backup.');
   await req('/api/auth/logout',{method:'POST'});
   const id=this.user?.id;this.user=null;clearTimeout(this.timer);this.pending=false;this.status='guest';
-  if(id)clearScopedState(id); // privacy on shared devices
+  if(id){clearScopedState(id);localStorage.removeItem(outboxKey(id));} // privacy on shared devices
   setStorageScope(null);this.replaceLocal(loadState());this.changed();
  }
  async changePassword(oldPassword,newPassword){if(!this.user)throw Error('Sign in first.');await req('/api/auth/password',{method:'POST',body:JSON.stringify({oldPassword,newPassword})});}
+ async accountEmail(action,email,password){
+  const paths={requestReset:'/api/auth/reset/request',reset:'/api/auth/reset/confirm',requestVerification:'/api/auth/email/request',verify:'/api/auth/email/confirm'};
+  if(!paths[action]||!this.accountEmailEnabled)throw Error('Account email is not configured on this server.');
+  const result=await req(paths[action],{method:'POST',body:JSON.stringify({email,password,token:this.linkToken})});
+  if(action==='reset'||action==='verify'){this.linkAction=null;this.linkToken=null;}
+  return result;
+ }
  async deleteAccount(password){
   if(!this.user)throw Error('Sign in first.');
   await req('/api/account',{method:'DELETE',body:JSON.stringify({password})});
   const id=this.user.id;this.user=null;clearTimeout(this.timer);clearScopedState(id);
   localStorage.removeItem(pendingKey(id));localStorage.removeItem(revKey(id));
+  localStorage.removeItem(outboxKey(id));
   setStorageScope(null);this.replaceLocal(loadState());this.status='guest';this.pending=false;this.conflict=false;this.changed();
  }
 }
 export function accountMarkup(cloud){
  const e=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const labels={guest:'Not signed in',loading:'Connecting…',synced:'Saved on account server',pending:'Changes waiting to sync',syncing:'Saving…',offline:'Offline · saved on this device',conflict:'Sync conflict · review required','local-only':'Local-only mode'};
+ const labels={guest:'Not signed in',loading:'Connecting…',synced:'Saved on account server',pending:'Changes waiting to sync',syncing:'Saving…',offline:'Offline · saved on this device',conflict:'Sync conflict · review required','local-only':'Local-only mode','session-expired':'Session expired · sign in again','save-error':'Save rejected · local copy preserved'};
  if(!cloud.enabled)return `<section class="panel cloud-panel"><h2>Saved on this device</h2><p class="quiet">${STATIC_PREVIEW?'This client preview stores records in this browser. Cloud registration, login and cross-device sync need the separately hosted account service.':'The account service is unavailable. Your offline diary continues to work.'}</p><p class="hint">Download a backup before clearing browser data or switching devices.</p></section>`;
  return `<section class="panel cloud-panel"><div class="panel-top"><h2>Account & device sync</h2><span class="cloud-status ${e(cloud.status)}">${e(labels[cloud.status]||cloud.status)}</span></div><p class="quiet">${cloud.user?`Signed in as <strong>${e(cloud.user.email)}</strong>. Your records are stored on this AfriTrack server.`:'Keep separate user accounts and access your diary from another device connected to the same server.'}</p>
  ${cloud.user?`<div class="settings-actions"><button type="button" class="action-item" data-cloud-sync>Sync now <span>↗</span></button><button type="button" class="action-item" data-cloud-guest>Copy offline guest diary into account <span>→</span></button>${cloud.conflict?`<p class="cloud-warning">Your browser and the account server contain different edits. Download a backup before choosing one copy.</p><button class="action-item" type="button" data-cloud-server>Use account copy</button><button class="action-item" type="button" data-cloud-upload>Replace account copy with this device</button>`:''}<button class="action-item" data-cloud-logout type="button">Sign out <span>→</span></button></div><details class="account-delete"><summary>Change account password</summary><form id="account-password-form"><label>Current password<input type="password" name="oldPassword" autocomplete="current-password" required /></label><label>New password (12+ characters)<input type="password" name="newPassword" minlength="12" maxlength="128" autocomplete="new-password" required /></label><button class="outline-btn" type="submit">Change password and revoke other sessions</button></form></details><details class="account-delete"><summary>Delete my account and server data</summary><form id="account-delete-form"><label>Confirm password<input type="password" name="password" autocomplete="current-password" required /></label><button type="submit" class="outline-btn">Delete account permanently</button></form></details>`:
  `<form id="cloud-login-form"><label>Email<input type="email" name="email" autocomplete="username" maxlength="254" required /></label><label>Password (12+ characters)<input type="password" name="password" minlength="12" maxlength="128" autocomplete="current-password" required /></label><div class="two-btns"><button class="primary-btn" type="submit" name="mode" value="login">Sign in</button><button class="outline-btn" type="submit" name="mode" value="register">Create account</button></div></form>`}
- <p class="hint">This is a self-hosted account service. For access outside your computer, deploy it securely behind HTTPS with backups. Demo food values remain unverified. Never upload confidential clinical records to an unreviewed server.</p></section>`;
+ ${cloud.status==='session-expired'?`<form id="cloud-login-form"><p class="hint">Sign in to the same account to resume pending saves. Your local records are preserved.</p><label>Email<input name="email" type="email" value="${e(cloud.user?.email)}" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><button class="primary-btn" type="submit" name="mode" value="login">Resume sync</button></form>`:''}
+ ${cloud.status==='save-error'?'<p class="hint">Download a backup, review your records or reduce their size, then try Sync now again.</p>':''}
+ ${recoveryMarkup(cloud)}
+ <p class="hint">Demo food values remain unverified. Your account data is stored on this AfriTrack server.</p></section>`;
+}
+function recoveryMarkup(cloud){
+ if(!cloud.accountEmailEnabled)return '<p class="hint">Email verification and password recovery are unavailable until account email is configured.</p>';
+ if(cloud.linkAction==='reset')return '<form id="account-reset-confirm-form"><h2>Choose a new password</h2><label>New password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><button class="primary-btn" type="submit">Reset password</button><p class="hint">This signs out all active sessions. Your saved records stay intact.</p></form>';
+ if(cloud.linkAction==='verify')return '<form id="account-verify-confirm-form"><button class="primary-btn" type="submit">Verify my email</button></form>';
+ if(cloud.user)return cloud.user.emailVerified?'<p class="cloud-status synced">Email verified</p>':'<form id="account-verify-request-form"><p class="hint">Your email has not been verified yet.</p><button class="outline-btn" type="submit">Send verification email</button></form>';
+ return '<details class="account-delete"><summary>Forgot your password?</summary><form id="account-reset-request-form"><label>Account email<input name="email" type="email" maxlength="254" autocomplete="email" required></label><button class="outline-btn" type="submit">Email me a reset link</button></form></details>';
 }
